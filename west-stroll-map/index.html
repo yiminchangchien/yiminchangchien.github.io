@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>曉安居・西區散策圖台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Iansui&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+/* VOICE: 安靜、留白，像一張攤開在木桌上的和紙地圖
+   IDEA: 一顆紙做的地球，轉到台灣後俯衝進西區街廓
+   PICTURE: 全螢幕地圖就是畫面本身；其他功能都是收起來的紙片
+   COLOUR and TYPE: 米灰 #ebe5da、墨 #3a3530、苔 #8a9873、灰藍 #a9bfbd、陶土 #9a5b45；芫荽手寫字
+   LAYOUT: 地圖滿版；左上品牌、右上視角切換、下方一排工具；面板從左側（手機從下方）滑出 */
+:root{--bg:#ebe5da;--paper:#f4efe6;--ink:#3a3530;--soft:#857c71;--line:#d6cdbf;--clay:#9a5b45}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#e6dfd2;color:var(--ink);font:16px/1.6 "Iansui","Noto Sans TC",sans-serif;overflow:hidden}
+#map{position:fixed;inset:0;background:radial-gradient(circle at 50% 45%,#efe9df 0,#e3dbcc 60%,#d8cfbf 100%)}
+.maplibregl-ctrl-attrib{font:12px "Noto Sans TC",sans-serif;background:rgba(244,239,230,.8)!important}
+.maplibregl-ctrl-attrib a{color:var(--soft)}
+button{font:inherit;color:inherit}
+.chip{position:fixed;left:max(16px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:flex;align-items:center;gap:10px;padding:6px 16px 6px 6px;background:rgba(244,239,230,.9);border:1px solid var(--line);border-radius:999px;z-index:5;backdrop-filter:blur(6px)}
+.chip svg{flex:none}.chip b{font-weight:400;font-size:18px;letter-spacing:.2em}.chip small{display:block;font-size:12px;color:var(--soft);letter-spacing:.15em;margin-top:-4px}
+.views{position:fixed;right:max(16px,env(safe-area-inset-right));top:max(16px,env(safe-area-inset-top));display:flex;gap:2px;padding:3px;background:rgba(244,239,230,.9);border:1px solid var(--ink);border-radius:999px;z-index:5}
+.views button{border:0;background:none;padding:8px 16px;border-radius:999px;cursor:pointer;letter-spacing:.15em;min-height:40px}
+.views button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.tools{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;padding:5px;background:rgba(244,239,230,.94);border:1px solid var(--line);border-radius:999px;z-index:5;max-width:calc(100% - 24px);overflow-x:auto;backdrop-filter:blur(6px)}
+.tools button{flex:none;border:0;background:none;padding:9px 16px;border-radius:999px;cursor:pointer;letter-spacing:.12em;min-height:44px;white-space:nowrap}
+.tools button:hover,.tools button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.side{position:fixed;left:16px;top:84px;bottom:92px;width:360px;background:var(--paper);border:1px solid var(--line);border-radius:6px;z-index:6;display:flex;flex-direction:column;transform:translateX(calc(-100% - 30px));transition:transform .35s ease;box-shadow:0 20px 50px rgba(58,53,48,.14)}
+.side.on{transform:none}
+.side header{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 8px}
+.side h2{margin:0;font-weight:400;font-size:22px;letter-spacing:.18em}
+.x{width:40px;height:40px;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;font-size:20px;line-height:1}
+.side .body{overflow-y:auto;padding:4px 18px 20px}
+.mode{display:flex;gap:4px;margin:4px 0 12px}
+.mode button,.cat{border:1px solid var(--line);background:none;border-radius:999px;padding:6px 14px;cursor:pointer;min-height:38px;letter-spacing:.1em}
+.mode button[aria-pressed=true],.cat[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.route{all:unset;box-sizing:border-box;display:block;width:100%;padding:12px 14px;margin-bottom:8px;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.route:hover,.route:focus-visible,.route[aria-current=true]{border-color:var(--ink)}
+.route[aria-current=true]{box-shadow:inset 3px 0 0 var(--c)}
+.route b{font-weight:400;font-size:17px;letter-spacing:.06em}.route small{display:block;color:var(--soft);font-size:13px}.route p{margin:6px 0 0;font-size:14px;color:#5a524a}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.cat i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+input[type=search]{width:100%;font:16px "Iansui",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink);margin-bottom:8px}
+.list{list-style:none;margin:0;padding:0}
+.list button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px dashed var(--line);cursor:pointer}
+.list button:hover,.list button:focus-visible{background:var(--bg)}
+.n{width:26px;height:26px;border-radius:50%;color:#fff;display:grid;place-items:center;font:13px "Noto Sans TC",sans-serif}
+.list small{display:block;color:var(--soft);font-size:13px}
+.pk{display:block;margin-top:2px;font-size:14px;color:#5a524a}
+.stamps{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:8px;margin-top:10px}
+.stamp{aspect-ratio:1;border-radius:50%;border:1px dashed var(--line);display:grid;place-items:center;text-align:center;font-size:12px;line-height:1.2;color:var(--soft);padding:6px}
+.stamp.got{border:1.5px solid var(--clay);color:var(--clay);transform:rotate(var(--r))}
+.meter{height:6px;border:1px solid var(--ink);border-radius:99px;overflow:hidden;margin:8px 0}.meter div{height:100%;background:var(--clay);width:0;transition:width .4s}
+.card{position:fixed;right:16px;top:84px;width:min(360px,calc(100% - 32px));max-height:calc(100% - 180px);overflow-y:auto;background:var(--paper);border:1px solid var(--ink);border-radius:6px;z-index:7;display:none;box-shadow:0 20px 50px rgba(58,53,48,.16)}
+.card.on{display:block;animation:pop .25s ease-out}
+@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.card .in{padding:18px 18px 16px}
+.card .x{position:absolute;right:10px;top:10px}
+.tag{display:inline-block;font-size:13px;padding:1px 10px;border-radius:99px;color:#fff;background:var(--c)}
+.card h3{margin:8px 40px 6px 0;font-weight:400;font-size:26px;line-height:1.2;letter-spacing:.06em}
+.card p{margin:0 0 12px}
+.rec{border:1px solid var(--line);border-radius:4px;padding:10px 12px;margin:0 0 12px}.rec b{display:block;font-weight:400;font-size:13px;color:var(--clay);letter-spacing:.15em}
+.card dl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.card dt{color:var(--soft)}.card dd{margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.acts a,.acts button{border:1px solid var(--ink);border-radius:999px;padding:8px 14px;text-decoration:none;color:var(--ink);background:none;cursor:pointer;min-height:42px;display:inline-flex;align-items:center;font-size:15px}
+.acts .pri{background:var(--ink);color:var(--paper)}.acts .got{background:var(--clay);border-color:var(--clay);color:#fff}
+.intro{position:fixed;left:max(6vw,24px);bottom:110px;z-index:4;pointer-events:none;transition:opacity 1s}
+.intro.out{opacity:0}
+.intro p{margin:0;font-size:13px;letter-spacing:.4em;color:var(--clay)}
+.intro h1{margin:6px 0 0;font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;letter-spacing:.25em}
+.intro span{display:block;margin-top:10px;font-size:14px;letter-spacing:.2em;color:var(--soft)}
+.skip{position:fixed;right:max(16px,env(safe-area-inset-right));top:74px;z-index:5;border:1px solid rgba(58,53,48,.5);background:rgba(244,239,230,.8);border-radius:999px;padding:8px 16px;cursor:pointer;letter-spacing:.2em;min-height:40px}
+.skip[hidden]{display:none}
+.mk{width:26px;height:26px;border-radius:50%;border:2px solid #f7f3ec;color:#fff;display:grid;place-items:center;font:12px/1 "Noto Sans TC",sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(58,53,48,.25);position:relative}
+.mk i{position:absolute;right:-7px;top:-7px;width:14px;height:14px;border-radius:50%;background:#c9a65a;border:1.5px solid #f7f3ec;font-size:9px;line-height:11px;text-align:center;font-style:normal}
+.mk.dim{opacity:.25}.mk.hl{outline:2px solid var(--ink);outline-offset:2px}
+.lm{font:15px "Iansui",serif;color:var(--ink);background:rgba(244,239,230,.88);border:1px solid var(--line);border-radius:999px;padding:2px 10px;white-space:nowrap;cursor:pointer;letter-spacing:.1em}
+.lm.home{background:var(--ink);color:var(--paper);border-color:var(--ink);display:flex;align-items:center;gap:6px;padding:3px 12px 3px 3px}
+.err{position:fixed;inset:auto 16px 90px;z-index:9;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:12px 16px;display:none}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+@media(max-width:700px){
+ .side{left:0;right:0;top:auto;bottom:0;width:auto;height:62vh;border-radius:14px 14px 0 0;transform:translateY(105%)}
+ .side.on{transform:none}
+ .card{left:10px;right:10px;width:auto;top:auto;bottom:86px;max-height:60vh}
+ .chip small{display:none}.chip b{font-size:16px}
+ .views button{padding:8px 12px}
+ .intro{bottom:96px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="logo" viewBox="0 0 120 120">
+<circle cx="60" cy="60" r="56" fill="#f7f3ec" stroke="#3a3530" stroke-width="3.5"/>
+<circle cx="60" cy="60" r="48.5" fill="none" stroke="#3a3530" stroke-width="1.3" stroke-dasharray="1.5 3.2" stroke-linecap="round"/>
+<g stroke="#c98f62" stroke-width="3" stroke-linecap="round">
+<path d="M60 30 v-8"/><path d="M41 37 l-5 -6"/><path d="M79 37 l5 -6"/><path d="M31 52 l-8 -2"/><path d="M89 52 l8 -2"/></g>
+<path d="M30 78 A30 30 0 0 1 90 78 Z" fill="#d7a77a"/>
+<path d="M38 78 A22 22 0 0 1 82 78 Z" fill="#c98f62"/>
+<path d="M36 79 L60 55 L84 79 Z" fill="#3a3530"/>
+<path d="M33 80 L60 52.5 L87 80" fill="none" stroke="#3a3530" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="43" y="77" width="34" height="17" fill="#3a3530"/>
+<path d="M55 94 v-8 a5 5 0 0 1 10 0 v8 Z" fill="#c9a65a"/>
+<rect x="47.5" y="81" width="5" height="5" rx="1" fill="#f7f3ec"/><rect x="67.5" y="81" width="5" height="5" rx="1" fill="#f7f3ec"/>
+<path d="M20 95 Q35 90 50 95 T80 95 T104 95" fill="none" stroke="#8a9873" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M28 101 Q42 97 56 101 T86 101" fill="none" stroke="#a7bdb9" stroke-width="2.6" stroke-linecap="round"/>
+</symbol></svg>
+<div id="map" role="region" aria-label="西區散策地圖"></div>
+<div class="chip"><svg width="40" height="40" aria-hidden="true"><use href="#logo"/></svg><div><b>曉安居</b><small>西區散策圖台</small></div></div>
+<div class="views" role="group" aria-label="視角"><button id="v3" aria-pressed="true">立體</button><button id="v2" aria-pressed="false">平面</button></div>
+<button class="skip" id="skip" hidden>略過開場 →</button>
+<div class="intro" id="intro" aria-hidden="true"><p>曉安居・主理人私房散策</p><h1 id="ititle">地球</h1><span>拖曳、縮放，去哪裡都可以</span></div>
+<nav class="tools" aria-label="功能">
+ <button data-p="routes">散步路線</button><button data-p="shops">好店</button><button data-p="picks">主理人推薦</button><button data-p="stamps">集章簿</button><button id="home">回到西區</button><button id="globe">地球</button>
+</nav>
+<section class="side" id="side" aria-live="polite"><header><h2 id="sideT"></h2><button class="x" id="sideX" aria-label="關閉">×</button></header><div class="body" id="sideB"></div></section>
+<article class="card" id="card"></article>
+<div class="err" id="err"></div>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.1/dist/maplibre-gl.js"></script>
+<script>
+{
+const PICK={"bing": "夏天散步的必經補給站，我每次都點當季水果口味。", "washida": "想替家裡添一件好東西時，我會先來這裡逛逛。", "lihou": "坐在老家具裡喝咖啡，最像在西區過日子的感覺。", "feng": "在市場裡爬上二樓喝咖啡，是我最喜歡的週末早晨。", "zasso": "安靜的工藝小店，適合一個人慢慢看。", "sad": "買一捲卡帶回家慢慢聽，散步的回憶就有了聲音。", "abin": "早上八點前來，爌肉飯配一碗湯，一天最好的開始。", "taikong": "吃完爌肉飯一定要帶一袋紅茶冰，古早味最對。", "liuya": "逛完勤美往東走，買個菠蘿麵包當點心。"};
+const C={coffee:{n:'咖啡',c:'#8a5d45'},food:{n:'甜點・麵包・食堂',c:'#b07468'},market:{n:'市場小吃',c:'#b38a4e'},select:{n:'選物・設計',c:'#6e8796'},vintage:{n:'古物・古著・唱片',c:'#7f7489'}};
+// 真實座標（公尺；x 向東、y 向南），依地址定位後校正
+const S=[
+['onibus','coffee','ONIBUS COFFEE','館前路37號','','來自東京的咖啡品牌，台中店用木質調融合日式與北歐風格，就在科博館附近，散步起點先來一杯。',-211,-1096],
+['tabi','vintage','Tabi Vintage 旅著','向上北路284巷20號','','專賣 1950 到 1990 年代的各國古著與配件，二樓還有古董婚紗副牌可以租借。翻衣架的時候很容易一不小心就待上一小時。',-914,-382],
+['bing','food','仌菓','美村路一段102巷2弄2號','','老宅改建的復古冰店，每天只供應 6 到 7 款義式冰淇淋，多半用當季水果和在地食材。綠園道散步前先來一球剛好。',-587,-798],
+['etw','select','ETW 勤美旗艦店','美村路一段133巷20號1樓','','美式街頭潮流選物，陳列簡潔好拍。喜歡街頭品牌的人可以順路進來晃晃。',-462,-743],
+['minimal','food','Minimal','美村路一段133巷16號','','全球第一間拿下米其林一星的冰淇淋店，由餐廳「澀 Sur-」打造，一次只接待一組客人，建議先預約。',-476,-743],
+['sozai','food','Sōzai','美村路一段133巷22號','','藏在綠園道旁二樓的新台菜，石材與綠意營造出安靜的空間，菜單以台灣飲食歷史為靈感。',-454,-743],
+['jai','food','JAI 宅','美村路一段185號','','極簡包浩斯風的空間像一間藝廊，碳烤玉米筍和貝夏蒜奶燉飯是人氣菜色。',-520,-597],
+['cream','food','Creammm.t','美村路一段189號','','從宅配甜點起家的甜點店，玫瑰花檸檬塔與英式司康是招牌。',-521,-569],
+['washida','select','Washida home','中興四巷4號','','以「家」為概念的白色寬敞空間，精選世界各地的手作服飾與家居用品，就在范特喜聚落旁。',-425,-411],
+['dayseye','coffee','Days Eye Coffee','向上路一段79巷80弄2號','','韓系風格的巷弄咖啡廳，手沖咖啡搭酪梨起司三明治是經典組合。',-301,12],
+['mori','select','森小姐的茶店','民生路368巷2弄4號2樓','','包裝精緻可愛的茶品與周邊，是審計新村裡的伴手禮首選。',-442,17],
+['yushi','select','愚室解憂實驗所','民生路368巷2弄5號1樓','','滿滿復古插畫紀念品與生活小物，店裡的裝飾本身就很好逛。',-432,27],
+['kerker','select','KerKerland','民生路368巷4弄16號','','懷舊風明信片專賣，還有「時光抽屜」可以把明信片寄給未來的自己。',-402,23],
+['shanshan','food','上山採覓','昇平街43號','','有 12 種口味的三明治，最推辣味韓式轟炸雞堡套餐，逛審計新村前先填飽肚子。',-407,-49],
+['pinede','food','Pinede 彼內朵','民生路364號','','來自名古屋的法式甜點品牌旗艦店，節日蛋糕和客製蛋糕很受歡迎。',-436,60],
+['bhs','vintage','冰火山','中美街253巷22號','','由咖啡店「火山花店」轉型的非典型選物店，以台灣古物為主，也展出少見物件與新銳藝術作品。',-783,-412],
+['lihou','coffee','里厚來坐','忠勤街155號','','老住宅區裡的老屋咖啡，擺滿老家具與老物件，點心是老闆娘親手做的。店名就是台語的「你好，來坐」。',-33,526],
+['cafein','coffee','CAFE!N','中美街340號','','台北咖啡品牌在中台灣的第一間店，手沖之外也有熱食，咖哩烏龍麵是聯名餐點。',-678,-633],
+['mojo','coffee','Retro Mojo','五權西路一段116號','','Mojo 品牌現存最早的門市，二樓安靜適合看書，比利時鬆餅也很受歡迎。',-613,515],
+['deco','coffee','The Cafe Deco','五權西路一段75號','','落地窗正對國美館，把美術館綠地整個框進來。自家烘焙咖啡豆，連餐具都講究，看完展坐下來剛好。',-379,565],
+['laylow','food','Lay Low','五權西四街108號','','紅磚老宅改建，白天是早午餐咖啡館，晚上變成餐酒館。炭烤牛排三明治是招牌。',-460,1007],
+['zasso','select','ZASSO 草也','五權西六街72號','','一樓展售台灣與日本工藝家的作品，二樓是展覽與活動空間，整體安靜自然。',-842,796],
+['sad','vintage','感傷唱片行','美村路一段564巷12號','','全台唯一的卡帶專賣店，賣二手卡帶也發行新作，還結合書、飲品和展覽。',-596,669],
+['mingxing','vintage','明星古董','美村路一段564巷27號','','專營 1970 到 2000 年代的精品古物，室內設計大膽又有細節。',-665,696],
+['riso','select','Risograph Museum','五權西路一段21號','','結合孔版印刷服務與國際創意選品，整棟純白建築很好認。',-211,568],
+['e5160','coffee','Espresso 5160','五權一街60號','','專注義式咖啡的小店，店主是台灣咖啡師協會的創始會長，也有茶拿鐵等特色飲品。',-361,623],
+['feng','coffee','奉咖啡','五權西路一段57巷2弄7號','','藏身在忠信市場的老攤位之間，二樓有榻榻米座位，精品咖啡配瑪德蓮，像去朋友家作客。',-356,606],
+['abin','market','阿彬爌肉飯','樂群街41號','06:00–13:00，賣完為止','開業約半世紀的老店，爌肉用帶皮蹄膀，可以指定肥瘦或部位，配店家自製生辣椒。中午前常賣光。',544,680],
+['taikong','market','太空紅茶冰','樂群街41-1號','07:20–15:00，賣完為止','1966 年左右開賣的紅茶冰，用南投魚池的阿薩姆紅茶，有古早味、鮮奶、梅汁和檸檬口味。',542,682],
+['lequn','market','樂群早餐店','樂群街45號','06:00–13:00，週一公休','六十多年的老早餐店，橫跨好幾個店面，蔥油餅、法國吐司自己夾，豆漿米漿每天清晨現做。',534,693],
+['noodle','market','樂群手工麵線','樂群街55-2號','約 07:30–13:30（2020 年資料）','麵線清爽不糊爛，可以加滷腸、肉羹或鮮蚵。',516,709],
+['yu','market','游記潤餅','樂群街60號','約 09:00–18:00（2020 年資料）','餅皮薄而有彈性，餡料豐富，有六種醬料口味可選，很適合邊走邊吃。',483,719],
+['weixiang','market','味香湯圓之家','大明街11-1號','約 07:30–16:30（2020 年資料）','就在忠孝國小後門，招牌鮮肉鹹湯圓外皮軟Q，天熱時來碗米苔目冰。',622,696],
+['acme','coffee','ACME','公益路68號','','台北人氣咖啡館的台中店，挑高空間配滿滿綠植，店中店還有 Carrot 酒吧。香蕉卡士達泡芙餅必買。',-329,-689],
+['butter','food','Butter Hotel','民權路217巷18號','','四層樓的奶油主題伴手禮店兼藝術空間（不提供住宿），台中限定的太陽奶油餅乾值得一試。',135,-338],
+['liuya','food','柳川や','民權路213巷11號','12:00–18:00，週一、二公休','51 年日式老宅改建的麵包店，門口兩顆巨大菠蘿麵包超好認。庭院綠意加紅磚牆，買個麵包坐一下很舒服。',175,-235],
+['kongque','coffee','孔雀咖啡','大誠街5號','11:00–18:00','靠近柳川水岸與第二市場（中區），招牌小、入口有點隱密。二樓座位寬敞，鬆餅球有四種醬料可選。',1095,64]
+].map(([id,cat,name,addr,hours,intro,x,y],i)=>({id,cat,name,addr:(id=='kongque'?'台中市中區':id=='onibus'?'台中市北區':'台中市西區')+addr,hours,intro,x,y,no:i+1,pick:PICK[id]||''}));
+const L=[
+{id:'nmns',n:'科博館',x:-85,y:-1196,k:'nmns',t:'國立自然科學博物館，草悟道的北端起點，玻璃溫室很好認。'},
+{id:'eslite',n:'勤美誠品綠園道',x:-300,y:-690,k:'green',t:'外牆爬滿植物的綠色建築，勤美商圈的中心，週末前方草地常有市集。'},
+{id:'plaza',n:'市民廣場',x:-300,y:-120,k:'plaza',t:'草悟道中段的大草坪，放風箏、野餐、遛狗的人都愛來。'},
+{id:'shenji',n:'審計新村',x:-446,y:7,k:'houses',t:'舊公務員宿舍改造的文創聚落，巷弄裡滿是小店，週末有市集。'},
+{id:'fan',n:'范特喜綠光計畫',x:-400,y:-395,k:'fan',t:'中興一巷的自來水公司老宿舍改造，彩色老屋與餐廳小店聚在一起。'},
+{id:'ntmofa',n:'國美館',x:-416,y:432,k:'museum',t:'國立台灣美術館與周邊的大片草地雕塑公園，是散步的好終點。'},
+{id:'zx',n:'忠信市場',x:-342,y:563,k:'market',t:'老市場裡藏著咖啡館、小藝廊與工作室，很適合慢慢鑽。'},
+{id:'lit',n:'台中文學館',x:558,y:626,k:'lit',t:'日治時期警察宿舍群改建，有老榕樹和日式木造屋，就在第五市場旁。'},
+{id:'m5',n:'第五市場',x:576,y:736,k:'m5',t:'從 1938 年前後發展起來的老市場，在地人的早餐與小吃基地，多數攤位中午前後收攤。'},
+{id:'xaj',n:'曉安居',x:260,y:1227,k:'home',addr:'台中市西區大全街61巷7號',t:'曉安居就在這裡，散步的起點也是終點。沿大全街往北走約十分鐘是第五市場，往西北是忠信市場和國美館。'},
+{id:'liu',n:'柳川水岸步道',x:1110,y:130,k:'bridge',t:'整治後的柳川藍帶水岸，親水步道和兩岸綠樹，冬天常有造型燈飾。'},
+{id:'lib',n:'國資圖',x:368,y:1979,k:'lib',addr:'台中市南區五權南路100號',t:'國立公共資訊圖書館，大片玻璃帷幕的現代建築，館內有數位體驗區和兒童區。從曉安居騎車大約五分鐘，借本書再去喝咖啡。'},
+{id:'uni',n:'中興大學',x:800,y:2700,k:'uni',addr:'台中市南區興大路145號',t:'校園很大、樹很多，傍晚有很多人來散步和慢跑。中興湖一帶是騎車繞一圈的好地方，周邊的興大商圈小吃也多。'}
+];
+const R=[
+{id:'w1',m:'walk',c:'#b07468',n:'綠園道午後',d:'從勤美誠品出發，吃仌菓、逛美村路一段133巷的小店，穿過范特喜和審計新村，再沿草悟道走到國美館。',stops:['eslite','bing','minimal','jai','washida','shenji','plaza','ntmofa'],p:[[-300,-690],[-282,-649],[-408,-649],[-413,-835],[-618,-835],[-587,-798],[-618,-835],[-539,-835],[-540,-753],[-476,-743],[-540,-753],[-540,-575],[-520,-597],[-540,-575],[-540,-445],[-403,-445],[-401,-395],[-425,-411],[-401,-395],[-390,17],[-447,17],[-446,7],[-447,17],[-390,17],[-393,-59],[-274,-60],[-274,-114],[-300,-120],[-274,-114],[-274,-60],[-393,-59],[-390,17],[-447,17],[-451,28],[-451,75],[-539,74],[-539,538],[-437,538],[-416,432]]},
+{id:'w2',m:'walk',c:'#6e8796',n:'土庫里古物慢行',d:'從國美館往西南鑽進土庫里的老巷子：咖啡、工藝、古董與卡帶，最後回到忠信市場喝一杯。',stops:['ntmofa','mojo','zasso','mingxing','sad','laylow','feng','riso'],p:[[-416,432],[-437,538],[-445,538],[-445,548],[-612,548],[-613,515],[-612,548],[-829,551],[-829,785],[-842,796],[-829,785],[-829,779],[-692,779],[-692,701],[-665,696],[-692,701],[-692,633],[-552,634],[-596,669],[-552,634],[-446,634],[-442,999],[-460,1007],[-442,999],[-444,936],[-398,936],[-395,923],[-395,634],[-348,634],[-356,606],[-348,634],[-318,634],[-318,548],[-214,549],[-211,568]]},
+{id:'w3',m:'walk',c:'#b38a4e',n:'第五市場與柳川河岸',d:'早上先在第五市場吃爌肉飯、喝紅茶冰、買潤餅，逛台中文學館，再沿柳川水岸往東北走到孔雀咖啡。',stops:['abin','taikong','lequn','noodle','yu','lit','liu','kongque'],p:[[544,680],[545,667],[542,682],[545,667],[534,693],[545,667],[495,721],[516,709],[495,721],[483,719],[495,721],[582,628],[558,626],[582,628],[708,496],[720,476],[921,406],[970,376],[1009,340],[1043,298],[1070,249],[1105,150],[1120,139],[1080,101],[1120,62],[1095,64]]},
+{id:'b1',m:'bike',c:'#7b8a63',n:'草悟道與中美街騎行',d:'科博館沿草悟道一路騎到國美館，再從五權西路、中美街繞回北邊，經過冰火山、CAFE!N 和旅著古著。',stops:['nmns','eslite','plaza','ntmofa','mojo','bhs','cafein','tabi','nmns'],p:[[-85,-1196],[-81,-1207],[4,-1137],[-49,-1074],[-154,-969],[-261,-853],[-273,-823],[-274,-648],[-282,-649],[-300,-690],[-282,-649],[-274,-648],[-274,-114],[-300,-120],[-274,-114],[-274,-60],[-393,-59],[-390,17],[-447,17],[-451,28],[-451,75],[-539,74],[-539,538],[-437,538],[-416,432],[-437,538],[-445,538],[-445,548],[-612,548],[-613,515],[-612,548],[-692,550],[-691,-445],[-760,-446],[-783,-412],[-760,-446],[-759,-648],[-691,-648],[-678,-633],[-691,-648],[-826,-647],[-830,-601],[-830,-446],[-931,-446],[-914,-382],[-931,-446],[-830,-446],[-830,-601],[-826,-647],[-358,-649],[-363,-891],[-353,-927],[-266,-1073],[-247,-1091],[-73,-1201],[-81,-1207],[-85,-1196]]},
+{id:'w4',m:'walk',c:'#a5654c',n:'從曉安居出發的早晨',d:'從店門口沿大全街往北，到第五市場吃湯圓、爌肉飯配紅茶冰，繞去文學館，再往西到忠信市場喝咖啡，在 Cafe Deco 看國美館。',stops:['xaj','weixiang','abin','taikong','lit','feng','deco','ntmofa'],p:[[260,1227],[223,1200],[566,837],[531,803],[607,724],[622,696],[607,724],[545,667],[542,682],[545,667],[582,628],[558,626],[582,628],[545,667],[444,572],[387,618],[284,726],[243,687],[151,785],[-9,635],[-348,634],[-356,606],[-348,634],[-395,634],[-395,557],[-379,565],[-395,557],[-395,548],[-445,548],[-445,538],[-437,538],[-416,432]]},
+{id:'b3',m:'bike',c:'#a5654c',n:'曉安居主理人的一日',d:'主理人私房路線：從曉安居出發，第五市場吃早餐，到民權路買柳川や的菠蘿麵包，勤美吃冰逛 Washida，往西南聽卡帶、看工藝，忠信市場喝咖啡，里厚來坐歇腳再回家。',stops:['xaj','abin','taikong','liuya','bing','washida','sad','zasso','feng','lihou','xaj'],p:[[260,1227],[223,1200],[488,922],[392,829],[545,667],[542,682],[545,667],[96,241],[165,168],[168,30],[178,15],[123,-40],[121,-258],[201,-258],[175,-235],[201,-258],[121,-258],[121,-318],[-399,-319],[-413,-835],[-618,-835],[-587,-798],[-618,-835],[-413,-835],[-401,-395],[-425,-411],[-401,-395],[-399,-319],[-540,-318],[-539,634],[-552,634],[-596,669],[-552,634],[-829,633],[-829,785],[-842,796],[-829,785],[-829,633],[-348,634],[-356,606],[-348,634],[-49,635],[-48,578],[-18,542],[-33,526],[-18,542],[-49,582],[-49,936],[13,936],[53,969],[257,1164],[223,1200],[260,1227]]},
+{id:'b2',m:'bike',c:'#8a5d45',n:'西區大環・咖啡與水岸',d:'從 Cafe Deco 騎到忠信市場、第五市場，沿柳川到孔雀咖啡，再從民權路、公益路回到勤美，一路串起五間咖啡館。',stops:['deco','feng','e5160','m5','liu','kongque','acme','eslite'],p:[[-379,565],[-395,557],[-395,634],[-348,634],[-356,606],[-348,634],[-361,623],[-348,634],[-9,635],[151,785],[243,687],[284,726],[387,618],[444,572],[607,724],[576,736],[607,724],[681,645],[621,588],[708,496],[720,476],[921,406],[970,376],[1009,340],[1043,298],[1070,249],[1105,150],[1120,139],[1080,101],[1120,62],[1095,64],[1120,62],[1080,101],[660,-299],[649,-304],[576,-370],[296,-635],[201,-649],[-358,-649],[-329,-689],[-358,-649],[-282,-649],[-300,-690]]},
+{id:'b4',m:'bike',c:'#7f7489',n:'往南騎：國資圖與中興大學',d:'從曉安居沿三民路、五權南路往南，先到國資圖借本書，再騎進中興大學校園繞一圈，最後沿綠川往北騎回曉安居。',stops:['xaj','lib','uni','xaj'],p:[[260,1227],[262,1229],[227,1196],[192,1233],[288,1324],[184,1434],[85,1549],[165,1721],[302,1660],[346,1756],[208,1822],[295,2018],[356,2050],[368,1979],[356,2050],[295,2018],[312,2062],[314,2106],[314,2272],[830,2272],[828,2312],[820,2336],[818,2464],[824,2480],[823,2606],[823,2738],[818,2738],[800,2700],[818,2738],[823,2738],[824,2480],[818,2464],[820,2356],[820,2336],[828,2312],[830,2298],[832,2062],[920,2062],[920,2052],[832,2054],[830,2020],[602,1521],[584,1484],[568,1462],[257,1165],[227,1196],[262,1229],[260,1227]]}
+];
+const byId={};S.forEach(s=>byId[s.id]={...s,kind:'shop'});L.forEach(l=>byId[l.id]={...l,name:l.n,intro:l.t,kind:'lmk'});
+const LL=(x,y)=>[120.667+x/101560,24.145-y/110770];
+const $=q=>document.querySelector(q),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let mode=store.get('ws-mode','walk'),got=new Set(store.get('ws-stamps',[])),cur=null,cats=new Set(Object.keys(C)),q='',view='3d';
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const HOME={center:[120.6655,24.1395],zoom:15.4,pitch:62,bearing:-18};
+const T='https://tiles.openfreemap.org';
+const NAME=['coalesce',['get','name:zh-Hant'],['get','name:zh'],['get','name']];
+const style={version:8,projection:{type:'globe'},
+ light:{anchor:'viewport',color:'#fffaf0',intensity:.22,position:[1.4,200,35]},
+ sky:{'sky-color':'#e9e2d6','horizon-color':'#efe9df','fog-color':'#ebe5da','sky-horizon-blend':.6,'horizon-fog-blend':.6,'fog-ground-blend':.4,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,6,.6,10,0]},
+ glyphs:T+'/fonts/{fontstack}/{range}.pbf',
+ sources:{om:{type:'vector',url:T+'/planet'}},
+ layers:[
+ {id:'bg',type:'background',paint:{'background-color':'#e7e0d3'}},
+ {id:'landcover',type:'fill',source:'om','source-layer':'landcover',filter:['in',['get','class'],['literal',['wood','grass','farmland']]],paint:{'fill-color':'#d9dcc6','fill-opacity':.6}},
+ {id:'park',type:'fill',source:'om','source-layer':'park',paint:{'fill-color':'#c9cfb4','fill-opacity':.9}},
+ {id:'landuse',type:'fill',source:'om','source-layer':'landuse',filter:['in',['get','class'],['literal',['school','university','hospital','cemetery','stadium']]],paint:{'fill-color':'#ddd8c6','fill-opacity':.8}},
+ {id:'water',type:'fill',source:'om','source-layer':'water',paint:{'fill-color':'#a9bfbd'}},
+ {id:'waterway',type:'line',source:'om','source-layer':'waterway',minzoom:9,paint:{'line-color':'#a9bfbd','line-width':['interpolate',['exponential',1.6],['zoom'],10,.6,16,6]}},
+ {id:'boundary',type:'line',source:'om','source-layer':'boundary',filter:['<=',['get','admin_level'],4],paint:{'line-color':'#a39a8c','line-width':.7,'line-dasharray':[3,3]}},
+ {id:'road-case',type:'line',source:'om','source-layer':'transportation',minzoom:12,filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary','minor','service']]],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#d3c9b8','line-width':['interpolate',['exponential',1.6],['zoom'],12,1,18,['match',['get','class'],['motorway','trunk','primary'],34,'secondary',28,'tertiary',22,14]]}},
+ {id:'road',type:'line',source:'om','source-layer':'transportation',minzoom:5,filter:['in',['get','class'],['literal',['motorway','trunk','primary','secondary','tertiary','minor','service']]],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['interpolate',['linear'],['zoom'],10,'#cfc5b3',13,'#f6f2ea'],'line-width':['interpolate',['exponential',1.6],['zoom'],5,.3,12,.8,18,['match',['get','class'],['motorway','trunk','primary'],30,'secondary',24,'tertiary',18,11]]}},
+ {id:'rail',type:'line',source:'om','source-layer':'transportation',minzoom:11,filter:['==',['get','class'],'rail'],paint:{'line-color':'#a39a8c','line-width':1,'line-dasharray':[4,3]}},
+ {id:'building-flat',type:'fill',source:'om','source-layer':'building',minzoom:14,paint:{'fill-color':'#ddd5c7','fill-outline-color':'#cfc5b3'}},
+ {id:'building-3d',type:'fill-extrusion',source:'om','source-layer':'building',minzoom:14,paint:{'fill-extrusion-color':['interpolate',['linear'],['coalesce',['get','render_height'],8],0,'#f1ebe0',30,'#e9e1d3',80,'#ddd3c2'],'fill-extrusion-vertical-gradient':true,'fill-extrusion-height':['interpolate',['linear'],['zoom'],14,0,15,['coalesce',['get','render_height'],8]],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.92}},
+ {id:'water-name',type:'symbol',source:'om','source-layer':'water_name',layout:{'text-field':NAME,'text-font':['Noto Sans Italic'],'text-size':14,'text-letter-spacing':.2},paint:{'text-color':'#5e8584','text-halo-color':'#e7e0d3','text-halo-width':1.5}},
+ {id:'road-name',type:'symbol',source:'om','source-layer':'transportation_name',minzoom:14,layout:{'symbol-placement':'line','text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':['interpolate',['linear'],['zoom'],14,11,18,15],'text-letter-spacing':.1,'text-pitch-alignment':'viewport'},paint:{'text-color':'#7a7166','text-halo-color':'#f4efe6','text-halo-width':2}},
+ {id:'place',type:'symbol',source:'om','source-layer':'place',filter:['in',['get','class'],['literal',['city','town','suburb','quarter','neighbourhood']]],layout:{'text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':['match',['get','class'],'city',18,'town',15,13],'text-letter-spacing':.2},paint:{'text-color':'#5a524a','text-halo-color':'#efe9df','text-halo-width':2}},
+ {id:'country',type:'symbol',source:'om','source-layer':'place',filter:['==',['get','class'],'country'],maxzoom:6,layout:{'text-field':NAME,'text-font':['Noto Sans Regular'],'text-size':14,'text-letter-spacing':.3},paint:{'text-color':'#857c71','text-halo-color':'#e7e0d3','text-halo-width':1.5}}
+ ]};
+let map;
+try{map=new maplibregl.Map({container:'map',style,center:[78,18],zoom:reduce?HOME.zoom:1.35,pitch:0,maxPitch:75,attributionControl:{compact:true,customAttribution:'底圖 © <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者'},localIdeographFontFamily:'"Iansui","Noto Sans TC",sans-serif'})}
+catch(e){const er=$('#err');er.textContent='這個瀏覽器無法顯示地圖（需要 WebGL）。';er.style.display='block'}
+if(map){
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'bottom-right');
+// 標記
+const markers={};
+const mkShop=s=>{const e=document.createElement('button');e.className='mk';e.style.background=C[s.cat].c;e.setAttribute('aria-label',s.no+'. '+s.name);e.innerHTML=s.no+(s.pick?'<i>★</i>':'');e.onclick=ev=>{ev.stopPropagation();openCard(s.id)};return e};
+const mkLm=l=>{const e=document.createElement('button');e.className='lm'+(l.id=='xaj'?' home':'');e.innerHTML=l.id=='xaj'?'<svg width="26" height="26"><use href="#logo"/></svg>曉安居':esc(l.n);e.onclick=ev=>{ev.stopPropagation();openCard(l.id)};return e};
+S.forEach(s=>{const el=mkShop(s);markers[s.id]={el,m:new maplibregl.Marker({element:el}).setLngLat(LL(s.x,s.y)).addTo(map)}});
+L.forEach(l=>{const el=mkLm(l);markers[l.id]={el,m:new maplibregl.Marker({element:el,anchor:'bottom',offset:[0,-4]}).setLngLat(LL(l.x,l.y)).addTo(map)}});
+const showMarkers=()=>{const z=map.getZoom();Object.values(markers).forEach(({el})=>{el.style.display=z<12.5?'none':''})};
+// 路線
+const routeFC={type:'FeatureCollection',features:R.map(r=>({type:'Feature',properties:{id:r.id,c:r.c,m:r.m},geometry:{type:'LineString',coordinates:r.p.map(([x,y])=>LL(x,y))}}))};
+R.forEach(r=>{let l=0;for(let i=1;i<r.p.length;i++)l+=Math.hypot(r.p[i][0]-r.p[i-1][0],r.p[i][1]-r.p[i-1][1]);r.km=l/1000;r.min=Math.round(r.km/(r.m=='walk'?4.5:12)*60)});
+const addOverlays=()=>{if(map.getSource('routes'))return;map.addSource('routes',{type:'geojson',data:routeFC});
+ map.addLayer({id:'route-case',type:'line',source:'routes',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#f7f3ec','line-width':['interpolate',['linear'],['zoom'],12,3,17,11],'line-opacity':0}});
+ map.addLayer({id:'route',type:'line',source:'routes',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],12,1.5,17,6],'line-opacity':.35}});
+ paintRoutes()};
+const paintRoutes=()=>{if(!map.getLayer('route'))return;map.setPaintProperty('route','line-opacity',['case',['==',['get','id'],cur||''],1,['==',['get','m'],mode],cur?.12:.4,0]);map.setPaintProperty('route-case','line-opacity',['case',['==',['get','id'],cur||''],1,0])};
+map.on('load',()=>{addOverlays();showMarkers();if(!reduce)intro();else{setView('3d',true)}});
+map.on('zoom',showMarkers);
+map.on('error',e=>{if(e&&e.error&&/Failed to fetch|NetworkError/.test(String(e.error.message||''))){const er=$('#err');er.textContent='底圖載入失敗，請確認網路連線。';er.style.display='block'}});
+// 開場
+let flying=false;
+function intro(){const sk=$('#skip'),it=$('#ititle');sk.hidden=false;flying=true;
+ const labels=[[0,'地球'],[3.2,'台灣'],[8.5,'台中市'],[12.5,'西區']];
+ const upd=()=>{const z=map.getZoom();let s=labels[0][1];labels.forEach(([zz,t])=>{if(z>=zz)s=t});if(it.textContent!==s)it.textContent=s};map.on('move',upd);
+ const end=()=>{if(!flying)return;flying=false;sk.hidden=true;map.off('move',upd);it.textContent='西區';setTimeout(()=>$('#intro').classList.add('out'),1600)};
+ sk.onclick=()=>{map.stop();map.jumpTo(HOME);end()};
+ ['mousedown','touchstart','wheel'].forEach(ev=>map.getCanvas().addEventListener(ev,()=>{if(flying){end()}},{once:true}));
+ setTimeout(()=>{map.easeTo({center:[121,23.7],zoom:2.2,duration:2200,easing:t=>t*(2-t)});setTimeout(()=>{if(!flying)return;map.flyTo({...HOME,duration:9000,curve:1.5,essential:true});map.once('moveend',end)},2300)},500)}
+// 視角
+function setView(v,instant){view=v;$('#v3').setAttribute('aria-pressed',v=='3d');$('#v2').setAttribute('aria-pressed',v=='2d');
+ map.setLayoutProperty('building-3d','visibility',v=='3d'?'visible':'none');map.setLayoutProperty('building-flat','visibility',v=='2d'?'visible':'none');
+ const o={pitch:v=='3d'?(map.getPitch()>20?map.getPitch():60):0,bearing:v=='3d'?map.getBearing()||-18:0,duration:instant||reduce?0:900};map.easeTo(o)}
+$('#v3').onclick=()=>setView('3d');$('#v2').onclick=()=>setView('2d');
+$('#home').onclick=()=>{selectRoute(null);map.flyTo({...HOME,pitch:view=='3d'?62:0,bearing:view=='3d'?-18:0,duration:reduce?0:2500})};
+$('#globe').onclick=()=>map.flyTo({center:[121,23.7],zoom:1.6,pitch:0,bearing:0,duration:reduce?0:3000});
+// 卡片
+const card=$('#card');
+function openCard(id){const s=byId[id];if(!s)return;const shop=s.kind=='shop',c=shop?C[s.cat]:{n:'地標',c:'#7b8a63'};
+ const qy=encodeURIComponent(s.name+' '+(s.addr||'台中市西區'));
+ card.style.setProperty('--c',c.c);
+ card.innerHTML=`<button class="x" aria-label="關閉">×</button><div class="in"><span class="tag" style="--c:${c.c}">${shop?s.no+'・':''}${esc(c.n)}</span><h3>${esc(s.name)}</h3>${s.pick?`<div class="rec"><b>曉安居主理人推薦</b>「${esc(s.pick)}」</div>`:''}<p>${esc(s.intro)}</p><dl>${s.addr?`<dt>地址</dt><dd>${esc(s.addr)}</dd>`:''}${s.hours?`<dt>營業</dt><dd>${esc(s.hours)}</dd>`:''}</dl>
+ <div class="acts"><a class="pri" href="https://www.google.com/maps/search/?api=1&query=${qy}" target="_blank" rel="noopener">Google 地圖看照片</a><a href="https://www.google.com/maps/dir/?api=1&destination=${qy}&travelmode=${mode=='walk'?'walking':'bicycling'}" target="_blank" rel="noopener">${mode=='walk'?'步行':'騎車'}導航</a>${shop?`<button id="stampBtn" class="${got.has(id)?'got':''}">${got.has(id)?'已蓋章 ✓':'蓋章'}</button>`:''}</div></div>`;
+ card.classList.add('on');card.querySelector('.x').onclick=()=>{card.classList.remove('on');hl(null)};
+ const sb=card.querySelector('#stampBtn');if(sb)sb.onclick=()=>{got.has(id)?got.delete(id):got.add(id);store.set('ws-stamps',[...got]);openCard(id);if(panel=='stamps')renderPanel()};
+ hl(id);map.easeTo({center:LL(s.x,s.y),zoom:Math.max(map.getZoom(),16.3),duration:reduce?0:900,offset:innerWidth>700?[-120,0]:[0,-120]})}
+function hl(id){Object.entries(markers).forEach(([k,{el}])=>el.classList.toggle('hl',k===id))}
+map.on('click',()=>{card.classList.remove('on');hl(null)});
+// 路線
+function selectRoute(id){cur=id;paintRoutes();const r=R.find(x=>x.id===id);
+ Object.entries(markers).forEach(([k,{el}])=>el.classList.toggle('dim',!!r&&!r.stops.includes(k)));
+ if(r){const b=new maplibregl.LngLatBounds();r.p.forEach(([x,y])=>b.extend(LL(x,y)));map.fitBounds(b,{padding:{top:90,bottom:110,left:innerWidth>700?400:30,right:40},pitch:view=='3d'?50:0,duration:reduce?0:1400})}
+ if(panel=='routes')renderPanel()}
+// 面板
+let panel=null;const side=$('#side');
+const P={routes:'散步路線',shops:'好店',picks:'主理人推薦',stamps:'集章簿'};
+function renderPanel(){const b=$('#sideB');$('#sideT').textContent=P[panel];
+ if(panel=='routes'){b.innerHTML=`<div class="mode"><button data-m="walk" aria-pressed="${mode=='walk'}">散步</button><button data-m="bike" aria-pressed="${mode=='bike'}">單車</button></div>`+R.filter(r=>r.m==mode).map(r=>`<button class="route" data-r="${r.id}" style="--c:${r.c}" aria-current="${r.id===cur}"><b>${esc(r.n)}</b><small>約 ${r.km.toFixed(1)} 公里・${mode=='walk'?'步行':'騎乘'} ${r.min} 分鐘・${r.stops.length} 站</small><p>${esc(r.d)}</p></button>`).join('');
+  b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{mode=x.dataset.m;store.set('ws-mode',mode);selectRoute(null)});
+  b.querySelectorAll('.route').forEach(x=>x.onclick=()=>selectRoute(cur===x.dataset.r?null:x.dataset.r))}
+ else if(panel=='shops'){const xs=S.filter(s=>cats.has(s.cat)&&(!q||(s.name+s.addr+s.intro).toLowerCase().includes(q)));
+  b.innerHTML=`<div class="cats">${Object.entries(C).map(([k,v])=>`<button class="cat" data-c="${k}" aria-pressed="${cats.has(k)}"><i style="background:${v.c}"></i>${v.n}</button>`).join('')}</div><input type="search" id="q" placeholder="搜尋店名、地址" value="${esc(q)}"><ul class="list">${xs.map(s=>`<li><button data-id="${s.id}"><span class="n" style="background:${C[s.cat].c}">${s.no}</span><span>${esc(s.name)}${s.pick?' ★':''}${got.has(s.id)?' ・已蓋章':''}<small>${esc(C[s.cat].n)}・${esc(s.addr.replace(/台中市.區/,''))}</small></span></button></li>`).join('')||'<li class="pk">找不到符合的店。</li>'}</ul>`;
+  b.querySelectorAll('.cat').forEach(x=>x.onclick=()=>{const k=x.dataset.c,n=Object.keys(C).length;if(cats.size===n)cats=new Set([k]);else if(cats.has(k)){cats.delete(k);if(!cats.size)cats=new Set(Object.keys(C))}else cats.add(k);filterMk();renderPanel()});
+  const qi=b.querySelector('#q');qi.oninput=e=>{q=e.target.value.trim().toLowerCase();filterMk();const pos=qi.selectionStart;renderPanel();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
+ else if(panel=='picks'){b.innerHTML=`<p class="pk">曉安居主理人私心愛店，推薦語目前是範例文字。</p><ul class="list">${S.filter(s=>s.pick).map(s=>`<li><button data-id="${s.id}"><span class="n" style="background:${C[s.cat].c}">${s.no}</span><span>${esc(s.name)}<span class="pk">「${esc(s.pick)}」</span></span></button></li>`).join('')}</ul>`}
+ else if(panel=='stamps'){const n=got.size;b.innerHTML=`<p class="pk">${n?`已收集 ${n} / ${S.length} 枚`:'逛過的店在卡片上按「蓋章」，收集你的西區足跡。'}</p><div class="meter"><div style="width:${n/S.length*100}%"></div></div><div class="stamps">${S.map((s,i)=>`<div class="stamp ${got.has(s.id)?'got':''}" style="--r:${(i*37%21)-10}deg" title="${esc(s.name)}">${got.has(s.id)?esc(s.name.split(' ')[0]):s.no}</div>`).join('')}</div>`}
+ b.querySelectorAll('.list button[data-id]').forEach(x=>x.onclick=()=>{openCard(x.dataset.id);if(innerWidth<=700)closePanel()})}
+function filterMk(){S.forEach(s=>markers[s.id].el.classList.toggle('dim',!(cats.has(s.cat)&&(!q||(s.name+s.addr+s.intro).toLowerCase().includes(q)))))}
+function openPanel(p){panel=p;renderPanel();side.classList.add('on');document.querySelectorAll('.tools [data-p]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.p===p))}
+function closePanel(){panel=null;side.classList.remove('on');document.querySelectorAll('.tools [data-p]').forEach(x=>x.setAttribute('aria-pressed','false'))}
+document.querySelectorAll('.tools [data-p]').forEach(x=>x.onclick=()=>panel===x.dataset.p?closePanel():openPanel(x.dataset.p));
+$('#sideX').onclick=closePanel;
+addEventListener('keydown',e=>{if(e.key==='Escape'){card.classList.remove('on');closePanel()}});
+}
+}
+</script>
+</body>
+</html>
