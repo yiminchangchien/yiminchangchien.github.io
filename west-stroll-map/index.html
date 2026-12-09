@@ -127,7 +127,7 @@ input[type=range]{width:100%;accent-color:#4f7a78;min-height:32px}
 <div class="chip"><svg width="40" height="40" aria-hidden="true"><use href="#logo"/></svg><div><b>曉安居</b><small>西區散策圖台</small></div></div>
 <div class="views" role="group" aria-label="視角"><button id="v3" aria-pressed="true">立體</button><button id="v2" aria-pressed="false">平面</button></div>
 <button class="skip" id="skip" hidden>略過開場 →</button>
-<div class="intro" id="intro" aria-hidden="true"><p>曉安居・主理人私房散策</p><h1 id="ititle">地球</h1><span>拖曳、縮放，去哪裡都可以</span></div>
+<div class="intro" id="intro" aria-hidden="true"><p>曉安居・主理人私房散策</p><h1 id="ititle">地球</h1><span>拖曳移動・滾輪縮放・按住滾輪拖曳可旋轉</span></div>
 <nav class="tools" aria-label="功能">
  <button data-p="routes">散步路線</button><button data-p="sun">遮蔭</button><button data-p="shops">好店</button><button data-p="picks">主理人推薦</button><button data-p="stamps">集章簿</button><button id="home">回到西區</button><button id="globe">地球</button>
 </nav>
@@ -242,6 +242,13 @@ catch(e){const er=$('#err');er.textContent='這個瀏覽器無法顯示地圖（
 if(map){
 window.__map=map;map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'bottom-right');
+// 像 Google Earth：按住滾輪（中鍵）或 Shift＋左鍵拖曳，左右轉方位、上下調傾角
+map.boxZoom.disable();
+{const cv=map.getCanvasContainer();let drag=null;
+ cv.addEventListener('mousedown',e=>{if(e.button===1||(e.button===0&&e.shiftKey)){e.preventDefault();drag={x:e.clientX,y:e.clientY,b:map.getBearing(),p:map.getPitch()};map.stop();cv.style.cursor='grabbing'}});
+ addEventListener('mousemove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;map.jumpTo({bearing:drag.b-dx*.35,pitch:view=='2d'?0:Math.max(0,Math.min(75,drag.p-dy*.3))})});
+ addEventListener('mouseup',()=>{if(drag){drag=null;cv.style.cursor=''}});
+ cv.addEventListener('auxclick',e=>{if(e.button===1)e.preventDefault()});}
 // 標記
 const markers={};
 const mkShop=s=>{const e=document.createElement('button');e.className='mk';e.style.background=C[s.cat].c;e.setAttribute('aria-label',s.no+'. '+s.name);e.innerHTML=s.no+(s.pick?'<i>★</i>':'');e.onclick=ev=>{ev.stopPropagation();openCard(s.id)};return e};
