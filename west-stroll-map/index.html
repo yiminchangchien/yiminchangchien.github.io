@@ -82,7 +82,7 @@ input[type=search]{width:100%;font:16px "Iansui",sans-serif;padding:10px 12px;bo
 .err{position:fixed;inset:auto 16px 90px;z-index:9;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:12px 16px;display:none}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
 .sh{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.sh small{display:block;color:#5a524a;font-size:13px}.sh b{font-weight:400;color:var(--clay)}
-.bars{display:flex;align-items:flex-end;gap:3px;height:42px;margin-top:6px}.bars i{flex:1;background:#b9c4b8;border-radius:2px 2px 0 0}.bars i.best{background:#4f7a78}
+.bars{display:flex;align-items:flex-end;gap:3px;height:42px;margin-top:6px}.bars i{flex:1;background:#b9c4b8;border-radius:2px 2px 0 0}.bars i.best{background:#4f7a78}.bars i.off{height:2px;background:var(--line)}
 .hrs{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
 .tm{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:6px 0}.tm label{font-size:14px;color:var(--soft)}
 input[type=date]{font:15px "Noto Sans TC",sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
@@ -366,11 +366,11 @@ map.on('load',()=>refreshShade());
 const routeShade={};
 const HOURS=[7,8,9,10,11,12,13,14,15,16,17];
 function calcRouteShade(r){const lls=r.p.map(([x,y])=>LL(x,y)),bb=bboxAround(lls,120),pts=densify(lls,8),fb=qBuild(),fg=qGreen();
- const curve=HOURS.map(h=>pct(pts,shadeModel(bb,sunPos(tAt(sunDay,h*60),SUNLL[1],SUNLL[0]),fb,fg)));
+ const curve=HOURS.map(h=>{const sp=sunPos(tAt(sunDay,h*60),SUNLL[1],SUNLL[0]);return sp.alt<=.06?null:pct(pts,shadeModel(bb,sp,fb,fg))});
  routeShade[r.id]={day:sunDay,curve,now:pct(pts,shadeModel(bb,sunNow(),fb,fg)),min:sunMin}}
 function shadeHTML(r){const s=routeShade[r.id];if(!s||s.day!==sunDay)return r.id===cur?'<div class="sh"><small>正在計算這條路線的遮蔭…</small></div>':'';
- const best=s.curve.indexOf(Math.max(...s.curve)),now=sunNow().alt>.03?`${hhmm(s.min)} 遮蔭約 <b>${s.now}%</b>`:'日落後沒有日曬';
- return `<div class="sh"><small>${now}・最涼的時段 <b>${HOURS[best]}:00</b>（${s.curve[best]}%）</small><div class="bars">${s.curve.map((v,i)=>`<i style="height:${4+v*.36}px" class="${i===best?'best':''}" title="${HOURS[i]}:00 遮蔭 ${v}%"></i>`).join('')}</div><div class="hrs"><span>7</span><span>12</span><span>17 時</span></div></div>`}
+ const vals=s.curve.filter(v=>v!==null),best=s.curve.indexOf(Math.max(...vals)),now=sunNow().alt>.03?`${hhmm(s.min)} 遮蔭約 <b>${s.now}%</b>`:'日落後沒有日曬';
+ return `<div class="sh"><small>${now}・最涼的時段 <b>${HOURS[best]}:00</b>（${s.curve[best]}%）</small><div class="bars">${s.curve.map((v,i)=>v===null?`<i class="off" title="${HOURS[i]}:00 太陽太低"></i>`:`<i style="height:${4+v*.36}px" class="${i===best?'best':''}" title="${HOURS[i]}:00 遮蔭 ${v}%"></i>`).join('')}</div><div class="hrs"><span>7</span><span>12</span><span>17 時</span></div></div>`}
 let rsTimer=0;
 function queueRouteShade(id){clearTimeout(rsTimer);if(!id)return;map.once('idle',()=>{rsTimer=setTimeout(()=>{const r=R.find(x=>x.id===id);if(!r||cur!==id)return;calcRouteShade(r);if(panel=='routes')renderPanel()},50)});map.triggerRepaint()}
 // 陰涼路線規劃
