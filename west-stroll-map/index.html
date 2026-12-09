@@ -372,7 +372,7 @@ function shadeHTML(r){const s=routeShade[r.id];if(!s||s.day!==sunDay)return r.id
  const vals=s.curve.filter(v=>v!==null),best=s.curve.indexOf(Math.max(...vals)),now=sunNow().alt>.03?`${hhmm(s.min)} 遮蔭約 <b>${s.now}%</b>`:'日落後沒有日曬';
  return `<div class="sh"><small>${now}・最涼的時段 <b>${HOURS[best]}:00</b>（${s.curve[best]}%）</small><div class="bars">${s.curve.map((v,i)=>v===null?`<i class="off" title="${HOURS[i]}:00 太陽太低"></i>`:`<i style="height:${4+v*.36}px" class="${i===best?'best':''}" title="${HOURS[i]}:00 遮蔭 ${v}%"></i>`).join('')}</div><div class="hrs"><span>7</span><span>12</span><span>17 時</span></div></div>`}
 let rsTimer=0;
-function queueRouteShade(id){clearTimeout(rsTimer);if(!id)return;map.once('idle',()=>{rsTimer=setTimeout(()=>{const r=R.find(x=>x.id===id);if(!r||cur!==id)return;calcRouteShade(r);if(panel=='routes')renderPanel()},50)});map.triggerRepaint()}
+function queueRouteShade(id){clearTimeout(rsTimer);if(!id)return;map.once('idle',()=>{rsTimer=setTimeout(()=>{const r=R.find(x=>x.id===id);if(!r||cur!==id)return;calcRouteShade(r);if(panel=='routes'){renderPanel();const el=document.querySelector('.route[aria-current=true]');if(el)el.scrollIntoView({block:'nearest'})}},50)});map.triggerRepaint()}
 // 陰涼路線規劃
 let plan={a:null,b:null,pick:null,res:null,busy:false};const pmk={};
 function setPt(k,ll){plan[k]=ll;plan.res=null;if(pmk[k])pmk[k].remove();if(!ll)return;const e=document.createElement('div');e.className='pin';e.innerHTML='<span>'+(k=='a'?'起':'終')+'</span>';pmk[k]=new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat(ll).addTo(map)}
