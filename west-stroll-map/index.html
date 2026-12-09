@@ -240,7 +240,7 @@ let map;
 try{map=new maplibregl.Map({container:'map',style,center:[78,18],zoom:reduce?HOME.zoom:1.35,pitch:0,maxPitch:75,attributionControl:{compact:true,customAttribution:'底圖 © <a href="https://openfreemap.org">OpenFreeMap</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 貢獻者'},localIdeographFontFamily:'"Iansui","Noto Sans TC",sans-serif'})}
 catch(e){const er=$('#err');er.textContent='這個瀏覽器無法顯示地圖（需要 WebGL）。';er.style.display='block'}
 if(map){
-map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
+window.__map=map;map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),'bottom-right');
 map.addControl(new maplibregl.GeolocateControl({positionOptions:{enableHighAccuracy:true},trackUserLocation:false}),'bottom-right');
 // 標記
 const markers={};
