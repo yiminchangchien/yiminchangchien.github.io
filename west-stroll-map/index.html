@@ -81,6 +81,21 @@ input[type=search]{width:100%;font:16px "Iansui",sans-serif;padding:10px 12px;bo
 .lm.home{background:var(--ink);color:var(--paper);border-color:var(--ink);display:flex;align-items:center;gap:6px;padding:3px 12px 3px 3px}
 .err{position:fixed;inset:auto 16px 90px;z-index:9;background:var(--paper);border:1px solid var(--ink);border-radius:6px;padding:12px 16px;display:none}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--clay);outline-offset:2px}
+.sh{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}.sh small{display:block;color:#5a524a;font-size:13px}.sh b{font-weight:400;color:var(--clay)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:42px;margin-top:6px}.bars i{flex:1;background:#b9c4b8;border-radius:2px 2px 0 0}.bars i.best{background:#4f7a78}
+.hrs{display:flex;justify-content:space-between;font-size:11px;color:var(--soft)}
+.tm{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:6px 0}.tm label{font-size:14px;color:var(--soft)}
+input[type=date]{font:15px "Noto Sans TC",sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:transparent;color:var(--ink)}
+.ck{display:flex;align-items:center;gap:6px;cursor:pointer}.ck input{width:18px;height:18px;accent-color:#4f7a78}
+.tl{display:block;margin:8px 0 2px}.tl span{font-size:14px;color:var(--soft)}.tl b{font-weight:400;font-size:20px;color:var(--ink);letter-spacing:.08em}
+input[type=range]{width:100%;accent-color:#4f7a78;min-height:32px}
+.sun{margin:2px 0 14px;font-size:14px;color:#5a524a}
+.side h4{margin:14px 0 8px;font-weight:400;font-size:17px;letter-spacing:.15em}
+.cmp{display:grid;gap:8px;margin:12px 0 6px}.cmp div{display:grid;grid-template-columns:14px 1fr auto;gap:2px 10px;align-items:center;border:1px solid var(--line);border-radius:4px;padding:10px 12px}
+.cmp i{width:14px;height:4px;border-radius:2px;grid-row:span 2}.cmp b{font-weight:400}.cmp small{grid-column:2;color:var(--soft);font-size:13px}.cmp em{grid-column:3;grid-row:1/span 2;font-style:normal;font-size:18px;color:#4f7a78}
+.note{font-size:12px;color:var(--soft);margin:14px 0 0;line-height:1.5}
+.pin{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#4f7a78;color:#fff;display:grid;place-items:center;border:2px solid #f7f3ec;box-shadow:0 2px 6px rgba(58,53,48,.3);font:13px "Noto Sans TC",sans-serif}
+.pin span{transform:rotate(45deg)}
 @media(max-width:700px){
  .side{left:0;right:0;top:auto;bottom:0;width:auto;height:62vh;border-radius:14px 14px 0 0;transform:translateY(105%)}
  .side.on{transform:none}
@@ -114,7 +129,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 <button class="skip" id="skip" hidden>略過開場 →</button>
 <div class="intro" id="intro" aria-hidden="true"><p>曉安居・主理人私房散策</p><h1 id="ititle">地球</h1><span>拖曳、縮放，去哪裡都可以</span></div>
 <nav class="tools" aria-label="功能">
- <button data-p="routes">散步路線</button><button data-p="shops">好店</button><button data-p="picks">主理人推薦</button><button data-p="stamps">集章簿</button><button id="home">回到西區</button><button id="globe">地球</button>
+ <button data-p="routes">散步路線</button><button data-p="sun">遮蔭</button><button data-p="shops">好店</button><button data-p="picks">主理人推薦</button><button data-p="stamps">集章簿</button><button id="home">回到西區</button><button id="globe">地球</button>
 </nav>
 <section class="side" id="side" aria-live="polite"><header><h2 id="sideT"></h2><button class="x" id="sideX" aria-label="關閉">×</button></header><div class="body" id="sideB"></div></section>
 <article class="card" id="card"></article>
@@ -276,13 +291,13 @@ map.on('click',()=>{card.classList.remove('on');hl(null)});
 // 路線
 function selectRoute(id){cur=id;paintRoutes();const r=R.find(x=>x.id===id);
  Object.entries(markers).forEach(([k,{el}])=>el.classList.toggle('dim',!!r&&!r.stops.includes(k)));
- if(r){const b=new maplibregl.LngLatBounds();r.p.forEach(([x,y])=>b.extend(LL(x,y)));map.fitBounds(b,{padding:{top:90,bottom:110,left:innerWidth>700?400:30,right:40},pitch:view=='3d'?50:0,duration:reduce?0:1400})}
+ if(r){const b=new maplibregl.LngLatBounds();r.p.forEach(([x,y])=>b.extend(LL(x,y)));map.fitBounds(b,{padding:{top:90,bottom:110,left:innerWidth>700?400:30,right:40},pitch:view=='3d'?50:0,duration:reduce?0:1400});queueRouteShade(id)}
  if(panel=='routes')renderPanel()}
 // 面板
 let panel=null;const side=$('#side');
-const P={routes:'散步路線',shops:'好店',picks:'主理人推薦',stamps:'集章簿'};
+const P={routes:'散步路線',sun:'遮蔭散步',shops:'好店',picks:'主理人推薦',stamps:'集章簿'};
 function renderPanel(){const b=$('#sideB');$('#sideT').textContent=P[panel];
- if(panel=='routes'){b.innerHTML=`<div class="mode"><button data-m="walk" aria-pressed="${mode=='walk'}">散步</button><button data-m="bike" aria-pressed="${mode=='bike'}">單車</button></div>`+R.filter(r=>r.m==mode).map(r=>`<button class="route" data-r="${r.id}" style="--c:${r.c}" aria-current="${r.id===cur}"><b>${esc(r.n)}</b><small>約 ${r.km.toFixed(1)} 公里・${mode=='walk'?'步行':'騎乘'} ${r.min} 分鐘・${r.stops.length} 站</small><p>${esc(r.d)}</p></button>`).join('');
+ if(panel=='routes'){b.innerHTML=`<div class="mode"><button data-m="walk" aria-pressed="${mode=='walk'}">散步</button><button data-m="bike" aria-pressed="${mode=='bike'}">單車</button></div>`+R.filter(r=>r.m==mode).map(r=>`<button class="route" data-r="${r.id}" style="--c:${r.c}" aria-current="${r.id===cur}"><b>${esc(r.n)}</b><small>約 ${r.km.toFixed(1)} 公里・${mode=='walk'?'步行':'騎乘'} ${r.min} 分鐘・${r.stops.length} 站</small><p>${esc(r.d)}</p>${shadeHTML(r)}</button>`).join('');
   b.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{mode=x.dataset.m;store.set('ws-mode',mode);selectRoute(null)});
   b.querySelectorAll('.route').forEach(x=>x.onclick=()=>selectRoute(cur===x.dataset.r?null:x.dataset.r))}
  else if(panel=='shops'){const xs=S.filter(s=>cats.has(s.cat)&&(!q||(s.name+s.addr+s.intro).toLowerCase().includes(q)));
@@ -290,6 +305,7 @@ function renderPanel(){const b=$('#sideB');$('#sideT').textContent=P[panel];
   b.querySelectorAll('.cat').forEach(x=>x.onclick=()=>{const k=x.dataset.c,n=Object.keys(C).length;if(cats.size===n)cats=new Set([k]);else if(cats.has(k)){cats.delete(k);if(!cats.size)cats=new Set(Object.keys(C))}else cats.add(k);filterMk();renderPanel()});
   const qi=b.querySelector('#q');qi.oninput=e=>{q=e.target.value.trim().toLowerCase();filterMk();const pos=qi.selectionStart;renderPanel();const n=$('#q');n.focus();n.setSelectionRange(pos,pos)}}
  else if(panel=='picks'){b.innerHTML=`<p class="pk">曉安居主理人私心愛店，推薦語目前是範例文字。</p><ul class="list">${S.filter(s=>s.pick).map(s=>`<li><button data-id="${s.id}"><span class="n" style="background:${C[s.cat].c}">${s.no}</span><span>${esc(s.name)}<span class="pk">「${esc(s.pick)}」</span></span></button></li>`).join('')}</ul>`}
+ else if(panel=='sun'){renderSun(b)}
  else if(panel=='stamps'){const n=got.size;b.innerHTML=`<p class="pk">${n?`已收集 ${n} / ${S.length} 枚`:'逛過的店在卡片上按「蓋章」，收集你的西區足跡。'}</p><div class="meter"><div style="width:${n/S.length*100}%"></div></div><div class="stamps">${S.map((s,i)=>`<div class="stamp ${got.has(s.id)?'got':''}" style="--r:${(i*37%21)-10}deg" title="${esc(s.name)}">${got.has(s.id)?esc(s.name.split(' ')[0]):s.no}</div>`).join('')}</div>`}
  b.querySelectorAll('.list button[data-id]').forEach(x=>x.onclick=()=>{openCard(x.dataset.id);if(innerWidth<=700)closePanel()})}
 function filterMk(){S.forEach(s=>markers[s.id].el.classList.toggle('dim',!(cats.has(s.cat)&&(!q||(s.name+s.addr+s.intro).toLowerCase().includes(q)))))}
@@ -297,6 +313,125 @@ function openPanel(p){panel=p;renderPanel();side.classList.add('on');document.qu
 function closePanel(){panel=null;side.classList.remove('on');document.querySelectorAll('.tools [data-p]').forEach(x=>x.setAttribute('aria-pressed','false'))}
 document.querySelectorAll('.tools [data-p]').forEach(x=>x.onclick=()=>panel===x.dataset.p?closePanel():openPanel(x.dataset.p));
 $('#sideX').onclick=closePanel;
+// ===== 遮蔭：太陽位置、建物陰影、路線遮蔭、陰涼路線規劃 =====
+const RAD=Math.PI/180;
+function sunPos(date,lat,lng){const d=date/864e5-0.5+2440588-2451545,M=RAD*(357.5291+0.98560028*d),Cc=RAD*(1.9148*Math.sin(M)+0.02*Math.sin(2*M)+0.0003*Math.sin(3*M)),Lm=M+Cc+RAD*102.9372+Math.PI,e=RAD*23.4397,dec=Math.asin(Math.sin(e)*Math.sin(Lm)),ra=Math.atan2(Math.sin(Lm)*Math.cos(e),Math.cos(Lm)),th=RAD*(280.16+360.9856235*d)+RAD*lng-ra,phi=RAD*lat;
+ return{alt:Math.asin(Math.sin(phi)*Math.sin(dec)+Math.cos(phi)*Math.cos(dec)*Math.cos(th)),az:Math.atan2(Math.sin(th),Math.cos(th)*Math.sin(phi)-Math.tan(dec)*Math.cos(phi))+Math.PI}}
+const tpe=()=>{const n=new Date(Date.now()+8*36e5);return{day:n.toISOString().slice(0,10),min:n.getUTCHours()*60+n.getUTCMinutes()}};
+let sunDay=tpe().day,sunMin=(()=>{const m=tpe().min;return m<420||m>1050?960:Math.round(m/15)*15})(),shadeOn=store.get('ws-shade',false);
+const tAt=(day,min)=>{const[y,m,d]=day.split('-').map(Number);return new Date(Date.UTC(y,m-1,d)+(min-480)*6e4)};
+const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const SUNLL=[120.665,24.14];
+const sunNow=()=>sunPos(tAt(sunDay,sunMin),SUNLL[1],SUNLL[0]);
+// 依 bbox 建立畫布，畫出某時刻的建物陰影；回傳取樣器
+const mPerLng=111320*Math.cos(24.14*RAD),mPerLat=110570;
+function bboxAround(lls,pad){let w=180,s=90,e=-180,n=-90;lls.forEach(([x,y])=>{w=Math.min(w,x);e=Math.max(e,x);s=Math.min(s,y);n=Math.max(n,y)});return[w-pad/mPerLng,s-pad/mPerLat,e+pad/mPerLng,n+pad/mPerLat]}
+function makeCanvas(bb,res){const W=Math.min(2048,Math.ceil((bb[2]-bb[0])*mPerLng/res)),H=Math.min(2048,Math.ceil((bb[3]-bb[1])*mPerLat/res));const c=document.createElement('canvas');c.width=W;c.height=H;return c}
+const qBuild=()=>map.querySourceFeatures('om',{sourceLayer:'building'});
+const qGreen=()=>map.querySourceFeatures('om',{sourceLayer:'landcover',filter:['in',['get','class'],['literal',['wood','grass']]]}).concat(map.querySourceFeatures('om',{sourceLayer:'park'}));
+function addPoly(ctx,pts){let a=0;for(let i=0;i<pts.length;i++){const p=pts[i],q=pts[(i+1)%pts.length];a+=p[0]*q[1]-q[0]*p[1]}if(a<0)pts=pts.slice().reverse();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath()}
+const rings=g=>g.type=='Polygon'?[g.coordinates[0]]:g.type=='MultiPolygon'?g.coordinates.map(p=>p[0]):[];
+function drawShadows(c,bb,feats,sun){const ctx=c.getContext('2d'),W=c.width,H=c.height,sx=W/(bb[2]-bb[0]),sy=H/(bb[3]-bb[1]);ctx.clearRect(0,0,W,H);if(sun.alt<=.03)return;
+ const t=Math.tan(sun.alt),ux=-Math.sin(sun.az)/mPerLng*sx,uy=Math.cos(sun.az)/mPerLat*sy;ctx.fillStyle='#2f2a25';ctx.beginPath();
+ for(const f of feats){const h=+f.properties.render_height||6,L=Math.min(h/t,500),ox=ux*L,oy=uy*L;
+  for(const r of rings(f.geometry)){if(r.length<4)continue;const p=r.map(([x,y])=>[(x-bb[0])*sx,(bb[3]-y)*sy]);
+   if(p.every(q=>q[0]<-50||q[0]>W+50)||p.every(q=>q[1]<-50||q[1]>H+50))continue;
+   addPoly(ctx,p.slice(0,-1));for(let i=0;i<p.length-1;i++){const a=p[i],b=p[i+1];addPoly(ctx,[a,b,[b[0]+ox,b[1]+oy],[a[0]+ox,a[1]+oy]])}}}
+ ctx.fill('nonzero')}
+function drawGreen(c,bb,feats){const ctx=c.getContext('2d'),W=c.width,H=c.height,sx=W/(bb[2]-bb[0]),sy=H/(bb[3]-bb[1]);ctx.clearRect(0,0,W,H);ctx.fillStyle='#000';ctx.beginPath();
+ for(const f of feats)for(const r of rings(f.geometry)){if(r.length<4)continue;addPoly(ctx,r.slice(0,-1).map(([x,y])=>[(x-bb[0])*sx,(bb[3]-y)*sy]))}ctx.fill('nonzero')}
+function sampler(c,bb){const W=c.width,H=c.height,d=c.getContext('2d').getImageData(0,0,W,H).data;return([x,y])=>{const i=Math.floor((x-bb[0])/(bb[2]-bb[0])*W),j=Math.floor((bb[3]-y)/(bb[3]-bb[1])*H);return i<0||j<0||i>=W||j>=H?0:d[(j*W+i)*4+3]>40}}
+// 區域遮蔭模型：shadeAt(ll)→0（全曬）～1（全蔭）
+function shadeModel(bb,sun,feats,greens){const res=Math.max(1.2,(bb[2]-bb[0])*mPerLng/2048,(bb[3]-bb[1])*mPerLat/2048);
+ if(sun.alt<=.03)return()=>1;const c=makeCanvas(bb,res),g=makeCanvas(bb,res);drawShadows(c,bb,feats||qBuild(),sun);drawGreen(g,bb,greens||qGreen());const S=sampler(c,bb),G=sampler(g,bb);return ll=>S(ll)?1:G(ll)?.5:0}
+// 沿線每隔 step 公尺取樣
+function densify(lls,step){const out=[];for(let i=1;i<lls.length;i++){const a=lls[i-1],b=lls[i],d=Math.hypot((b[0]-a[0])*mPerLng,(b[1]-a[1])*mPerLat),n=Math.max(1,Math.ceil(d/step));for(let k=0;k<n;k++)out.push([a[0]+(b[0]-a[0])*(k+.5)/n,a[1]+(b[1]-a[1])*(k+.5)/n])}return out}
+const pct=(pts,f)=>pts.length?Math.round(pts.reduce((s,p)=>s+f(p),0)/pts.length*100):0;
+// 地圖上的陰影圖層（畫布來源）
+const shCan=document.createElement('canvas');shCan.width=shCan.height=1600;let shBB=null;
+const bbCoords=bb=>[[bb[0],bb[3]],[bb[2],bb[3]],[bb[2],bb[1]],[bb[0],bb[1]]];
+function ensureShadeLayer(){if(map.getSource('shade'))return;const c=map.getCenter();shBB=bboxAround([[c.lng,c.lat]],1300);
+ map.addSource('shade',{type:'canvas',canvas:shCan,coordinates:bbCoords(shBB),animate:false});
+ map.addLayer({id:'shade',type:'raster',source:'shade',paint:{'raster-opacity':.3,'raster-fade-duration':0}},'building-flat')}
+let shTimer=0;
+function refreshShade(){clearTimeout(shTimer);shTimer=setTimeout(()=>{const sun=sunNow();lightFromSun(sun);
+ if(!shadeOn||map.getZoom()<14){if(map.getLayer('shade'))map.setLayoutProperty('shade','visibility','none');return}
+ ensureShadeLayer();const c=map.getCenter();shBB=bboxAround([[c.lng,c.lat]],1300);drawShadows(shCan,shBB,qBuild(),sun);
+ const src=map.getSource('shade');src.setCoordinates(bbCoords(shBB));map.setLayoutProperty('shade','visibility','visible');src.play();map.once('render',()=>src.pause())},120)}
+function lightFromSun(sun){if(sun.alt>.03)map.setLight({anchor:'map',color:'#fff6e6',intensity:.28,position:[1.5,sun.az/RAD,Math.max(10,90-sun.alt/RAD)]});else map.setLight({anchor:'viewport',color:'#d9dce6',intensity:.18,position:[1.4,200,35]})}
+map.on('moveend',()=>{if(shadeOn)refreshShade()});
+map.on('sourcedata',e=>{if(shadeOn&&e.sourceId=='om'&&e.isSourceLoaded&&e.tile)refreshShade()});
+map.on('load',()=>refreshShade());
+// 路線遮蔭（選取路線後計算全天曲線）
+const routeShade={};
+const HOURS=[7,8,9,10,11,12,13,14,15,16,17];
+function calcRouteShade(r){const lls=r.p.map(([x,y])=>LL(x,y)),bb=bboxAround(lls,120),pts=densify(lls,8),fb=qBuild(),fg=qGreen();
+ const curve=HOURS.map(h=>pct(pts,shadeModel(bb,sunPos(tAt(sunDay,h*60),SUNLL[1],SUNLL[0]),fb,fg)));
+ routeShade[r.id]={day:sunDay,curve,now:pct(pts,shadeModel(bb,sunNow(),fb,fg)),min:sunMin}}
+function shadeHTML(r){const s=routeShade[r.id];if(!s||s.day!==sunDay)return r.id===cur?'<div class="sh"><small>正在計算這條路線的遮蔭…</small></div>':'';
+ const best=s.curve.indexOf(Math.max(...s.curve)),now=sunNow().alt>.03?`${hhmm(s.min)} 遮蔭約 <b>${s.now}%</b>`:'日落後沒有日曬';
+ return `<div class="sh"><small>${now}・最涼的時段 <b>${HOURS[best]}:00</b>（${s.curve[best]}%）</small><div class="bars">${s.curve.map((v,i)=>`<i style="height:${4+v*.36}px" class="${i===best?'best':''}" title="${HOURS[i]}:00 遮蔭 ${v}%"></i>`).join('')}</div><div class="hrs"><span>7</span><span>12</span><span>17 時</span></div></div>`}
+let rsTimer=0;
+function queueRouteShade(id){clearTimeout(rsTimer);if(!id)return;map.once('idle',()=>{rsTimer=setTimeout(()=>{const r=R.find(x=>x.id===id);if(!r||cur!==id)return;calcRouteShade(r);if(panel=='routes')renderPanel()},50)});map.triggerRepaint()}
+// 陰涼路線規劃
+let plan={a:null,b:null,pick:null,res:null,busy:false};const pmk={};
+function setPt(k,ll){plan[k]=ll;plan.res=null;if(pmk[k])pmk[k].remove();if(!ll)return;const e=document.createElement('div');e.className='pin';e.innerHTML='<span>'+(k=='a'?'起':'終')+'</span>';pmk[k]=new maplibregl.Marker({element:e,anchor:'bottom'}).setLngLat(ll).addTo(map)}
+map.on('click',e=>{if(!plan.pick)return;setPt(plan.pick,[e.lngLat.lng,e.lngLat.lat]);plan.pick=plan.pick=='a'&&!plan.b?'b':null;map.getCanvas().style.cursor=plan.pick?'crosshair':'';if(panel=='sun')renderPanel();if(plan.a&&plan.b&&!plan.pick)runPlan()});
+const WALK=['primary','secondary','tertiary','minor','service','path','track','pedestrian','living_street'];
+function buildGraph(){const feats=map.querySourceFeatures('om',{sourceLayer:'transportation'}),nodes=new Map(),xy=[],adj=[],seen=new Set();
+ const key=([x,y])=>Math.round(x*mPerLng/1.5)+','+Math.round(y*mPerLat/1.5);
+ const id=p=>{const k=key(p);let i=nodes.get(k);if(i===undefined){i=xy.length;nodes.set(k,i);xy.push(p);adj.push([])}return i};
+ for(const f of feats){const cl=f.properties.class;if(!WALK.includes(cl))continue;if(mode=='bike'&&cl=='path'&&f.properties.subclass!='cycleway')continue;
+  const ls=f.geometry.type=='LineString'?[f.geometry.coordinates]:f.geometry.type=='MultiLineString'?f.geometry.coordinates:[];
+  for(const l of ls)for(let i=1;i<l.length;i++){const a=id(l[i-1]),b=id(l[i]);if(a===b)continue;const k=a<b?a+'-'+b:b+'-'+a;if(seen.has(k))continue;seen.add(k);
+   const len=Math.hypot((xy[a][0]-xy[b][0])*mPerLng,(xy[a][1]-xy[b][1])*mPerLat);adj[a].push([b,len]);adj[b].push([a,len])}}
+ return{xy,adj}}
+function dijkstra(G,s,t,w){const n=G.xy.length,dist=new Float64Array(n).fill(Infinity),prev=new Int32Array(n).fill(-1),h=[[0,s]];dist[s]=0;
+ const push=x=>{h.push(x);let i=h.length-1;while(i){const p=(i-1)>>1;if(h[p][0]<=h[i][0])break;[h[p],h[i]]=[h[i],h[p]];i=p}};
+ const pop=()=>{const top=h[0],last=h.pop();if(h.length){h[0]=last;let i=0;for(;;){let l=2*i+1,r=l+1,m=i;if(l<h.length&&h[l][0]<h[m][0])m=l;if(r<h.length&&h[r][0]<h[m][0])m=r;if(m===i)break;[h[m],h[i]]=[h[i],h[m]];i=m}}return top};
+ while(h.length){const[d,u]=pop();if(d>dist[u])continue;if(u===t)break;for(const[v,len]of G.adj[u]){const nd=d+w(u,v,len);if(nd<dist[v]){dist[v]=nd;prev[v]=u;push([nd,v])}}}
+ if(!isFinite(dist[t]))return null;const path=[];for(let u=t;u!==-1;u=prev[u])path.push(G.xy[u]);return path.reverse()}
+const lenOf=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot((p[i][0]-p[i-1][0])*mPerLng,(p[i][1]-p[i-1][1])*mPerLat);return l};
+function nearest(G,ll){let bi=-1,bd=Infinity;G.xy.forEach((p,i)=>{if(!G.adj[i].length)return;const d=Math.hypot((p[0]-ll[0])*mPerLng,(p[1]-ll[1])*mPerLat);if(d<bd){bd=d;bi=i}});return bd<250?bi:-1}
+function runPlan(){const{a,b}=plan,d=Math.hypot((a[0]-b[0])*mPerLng,(a[1]-b[1])*mPerLat);
+ if(d>4000){plan.res={err:'起點和終點相距超過 4 公里，散步規劃請選近一點的兩個點。'};renderPanel();return}
+ plan.busy=true;if(panel=='sun')renderPanel();
+ const bx=new maplibregl.LngLatBounds(a,a).extend(b);map.fitBounds(bx,{padding:{top:110,bottom:130,left:innerWidth>700?400:40,right:60},maxZoom:16.5,duration:reduce?0:900});
+ map.once('idle',()=>setTimeout(()=>{try{const G=buildGraph(),s=nearest(G,a),t=nearest(G,b);if(s<0||t<0)throw'far';
+  const bb=bboxAround([a,b],500),sun=sunNow(),f=shadeModel(bb,sun),sunCost=new Map();
+  const ex=(u,v,len)=>{const k=u<v?u+'-'+v:v+'-'+u;let e=sunCost.get(k);if(e===undefined){e=1-pct(densify([G.xy[u],G.xy[v]],6),f)/100;sunCost.set(k,e)}return e};
+  const sp=dijkstra(G,s,t,(u,v,len)=>len);if(!sp)throw'nopath';const L0=lenOf(sp);let cp=sp;
+  if(sun.alt>.03)for(const lam of[3,1.6,.8]){const p=dijkstra(G,s,t,(u,v,len)=>len*(1+lam*ex(u,v,len)));if(p&&lenOf(p)<=L0*1.3+60){cp=p;break}}
+  const sh=p=>pct(densify(p,6),f),spd=(mode=='walk'?4.5:12)*1000/60;
+  plan.res={sp,cp,ls:L0,lc:lenOf(cp),ss:sh(sp),sc:sh(cp),spd,night:sun.alt<=.03};drawPlan()}catch(e){plan.res={err:'這兩點之間找不到可以走的路，試著把點放在路上，或選近一點的位置。'}}
+  plan.busy=false;if(panel=='sun')renderPanel()},80));map.triggerRepaint()}
+function drawPlan(){const r=plan.res,fc={type:'FeatureCollection',features:r&&r.sp?[{type:'Feature',properties:{k:'sp'},geometry:{type:'LineString',coordinates:r.sp}},{type:'Feature',properties:{k:'cp'},geometry:{type:'LineString',coordinates:r.cp}}]:[]};
+ if(!map.getSource('plan')){map.addSource('plan',{type:'geojson',data:fc});
+  map.addLayer({id:'plan-sp',type:'line',source:'plan',filter:['==',['get','k'],'sp'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#c98f62','line-width':['interpolate',['linear'],['zoom'],13,2,17,5],'line-dasharray':[1.2,1.4]}});
+  map.addLayer({id:'plan-cp-case',type:'line',source:'plan',filter:['==',['get','k'],'cp'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#f7f3ec','line-width':['interpolate',['linear'],['zoom'],13,5,17,11]}});
+  map.addLayer({id:'plan-cp',type:'line',source:'plan',filter:['==',['get','k'],'cp'],layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#4f7a78','line-width':['interpolate',['linear'],['zoom'],13,2.5,17,6.5]}})}
+ else map.getSource('plan').setData(fc)}
+function clearPlan(){setPt('a',null);setPt('b',null);plan={a:null,b:null,pick:null,res:null,busy:false};map.getCanvas().style.cursor='';drawPlan();renderPanel()}
+function renderSun(b){const sun=sunNow(),up=sun.alt>.03,dir=['北','東北','東','東南','南','西南','西','西北'][Math.round(sun.az/RAD/45)%8],r=plan.res,xaj=LL(260,1227);
+ b.innerHTML=`<p class="pk">選一個出門的時間，地圖會畫出那一刻的建物陰影，幫你找比較不曬的路。</p>
+ <div class="tm"><label>日期 <input type="date" id="sd" value="${sunDay}"></label><label class="ck"><input type="checkbox" id="so" ${shadeOn?'checked':''}> 顯示陰影</label></div>
+ <label class="tl"><span>時間 <b>${hhmm(sunMin)}</b></span><input type="range" id="st" min="360" max="1110" step="15" value="${sunMin}" aria-label="時間"></label>
+ <p class="sun">${up?`太陽在${dir}方，仰角 ${Math.round(sun.alt/RAD)}°，影子朝${['南','西南','西','西北','北','東北','東','東南'][Math.round(sun.az/RAD/45)%8]}拉長`:'這個時間太陽已經下山，沒有日曬。'}</p>
+ <h4>陰涼路線規劃</h4>
+ <div class="acts"><button id="pa" class="${plan.pick=='a'?'pri':''}">${plan.a?'重選起點':'點地圖選起點'}</button><button id="px">從曉安居出發</button><button id="pb" class="${plan.pick=='b'?'pri':''}">${plan.b?'重選終點':'點地圖選終點'}</button>${plan.a||plan.b?'<button id="pc">清除</button>':''}</div>
+ ${plan.pick?`<p class="pk">請在地圖上點一下${plan.pick=='a'?'起點':'終點'}。</p>`:''}
+ ${plan.busy?'<p class="pk">正在比較路線…</p>':r&&r.err?`<p class="pk">${r.err}</p>`:r?`<div class="cmp"><div><i style="background:#c98f62"></i><b>最短路線</b><small>${Math.round(r.ls)} 公尺・約 ${Math.max(1,Math.round(r.ls/r.spd))} 分鐘</small><em>遮蔭 ${r.night?'—':r.ss+'%'}</em></div><div><i style="background:#4f7a78"></i><b>陰涼路線</b><small>${Math.round(r.lc)} 公尺・約 ${Math.max(1,Math.round(r.lc/r.spd))} 分鐘${r.lc-r.ls>30?`（多走 ${Math.max(1,Math.round((r.lc-r.ls)/r.spd))} 分鐘）`:''}</small><em>遮蔭 ${r.night?'—':r.sc+'%'}</em></div></div>${r.night?'<p class="pk">現在沒有日曬，兩條路一樣涼，走最短的就好。</p>':r.sc-r.ss<3?'<p class="pk">這個時段最短路線已經算陰涼，不用繞路。</p>':''}`:''}
+ <p class="note">陰影依 OpenStreetMap 建物高度即時模擬；公園綠地以五成樹蔭估算；行道樹與騎樓尚未納入，僅供參考。</p>`;
+ const sd=b.querySelector('#sd'),st=b.querySelector('#st');
+ sd.onchange=()=>{if(sd.value){sunDay=sd.value;onTime()}};
+ st.oninput=()=>{sunMin=+st.value;b.querySelector('.tl b').textContent=hhmm(sunMin);refreshShade()};st.onchange=()=>onTime();
+ b.querySelector('#so').onchange=e=>{shadeOn=e.target.checked;store.set('ws-shade',shadeOn);refreshShade()};
+ const pick=k=>{plan.pick=k;map.getCanvas().style.cursor='crosshair';if(innerWidth<=700)closePanel();else renderPanel()};
+ b.querySelector('#pa').onclick=()=>pick('a');b.querySelector('#pb').onclick=()=>pick('b');
+ b.querySelector('#px').onclick=()=>{setPt('a',xaj);if(plan.b)runPlan();else pick('b')};
+ const pc=b.querySelector('#pc');if(pc)pc.onclick=clearPlan}
+function onTime(){refreshShade();if(plan.a&&plan.b)runPlan();else if(panel=='sun')renderPanel();if(cur){delete routeShade[cur];queueRouteShade(cur);map.triggerRepaint()}}
+
 addEventListener('keydown',e=>{if(e.key==='Escape'){card.classList.remove('on');closePanel()}});
 }
 }
